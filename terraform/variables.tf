@@ -1,0 +1,17 @@
+variable "region" {
+  description = "Main AWS Region for this project."
+  type        = string
+  default     = "ap-southeast-2"
+}
+
+variable "name_prefix" {
+  description = "Prefix for resource names, so Terraform-built resources are easy to tell apart from console-built ones."
+  type        = string
+  default     = "tf-secure"
+}
+
+variable "vpc_cidr" {
+  description = "IP range for the Terraform VPC. Different from the console VPC (10.0.0.0/16) so the two never clash."
+  type        = string
+  default     = "10.1.0.0/16"
+}

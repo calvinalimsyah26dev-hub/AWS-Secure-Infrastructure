@@ -1,0 +1,29 @@
+# --- Terraform: never commit state or provider downloads ---
+# State files can contain secrets and resource details.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfvars
+*.tfvars.json
+# NOTE: .terraform.lock.hcl SHOULD be committed (it pins provider versions).
+
+# --- AWS credentials and reports ---
+.aws/
+credentials
+*.pem
+*.ppk
+.env
+*.csv
+
+# --- Editor / OS clutter ---
+.vscode/
+.DS_Store
+Thumbs.db
