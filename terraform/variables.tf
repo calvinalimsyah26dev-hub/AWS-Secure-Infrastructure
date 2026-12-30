@@ -21,3 +21,10 @@ variable "alert_email" {
   type        = string
   sensitive   = true
 }
+
+variable "enable_ssm_endpoints" {
+  description = "Create the 3 Systems Manager interface endpoints (hourly cost). Turn on only while you use the server."
+  type        = bool
+  default     = false
+}
+
