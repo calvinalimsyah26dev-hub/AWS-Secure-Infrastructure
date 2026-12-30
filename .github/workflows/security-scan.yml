@@ -1,0 +1,58 @@
+# Runs on every push and pull request that touches the Terraform code.
+# It never deploys anything and has NO AWS credentials: it only checks
+# that the code is formatted, valid, and passes Checkov's security checks.
+
+name: Terraform Security Scan
+
+on:
+  push:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/**"
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+
+# Least privilege for the workflow itself: read the code, nothing else.
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Format, validate and Checkov scan
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Check formatting (run "terraform fmt" locally if this fails)
+        run: terraform fmt -check -recursive -diff
+
+      - name: Initialise without the S3 backend (no AWS access needed)
+        run: terraform init -backend=false -input=false
+
+      - name: Validate the configuration
+        run: terraform validate
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov
+        run: pip install checkov
+
+      - name: Run Checkov (the job fails if any check fails)
+        run: checkov -d . --framework terraform --compact
