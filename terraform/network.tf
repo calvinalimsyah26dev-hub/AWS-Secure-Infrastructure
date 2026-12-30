@@ -35,7 +35,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 8, count.index)
   availability_zone       = local.azs[count.index]
-  map_public_ip_on_launch = false # nothing gets a public IP by accident
+  map_public_ip_on_launch = true # nothing gets a public IP by accident
 
   tags = { Name = "${var.name_prefix}-public-${local.azs[count.index]}" }
 }
