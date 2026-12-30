@@ -1,0 +1,3 @@
+# Copy this file to "terraform.tfvars" and put your real email in it.
+# terraform.tfvars is in .gitignore, so your email never goes to GitHub.
+alert_email = "you@example.com"
