@@ -1,4 +1,4 @@
-![Terraform Security Scan](https://github.com/calvinalimsyah26dev-hub/AWS-Secure-Infrastructure/actions/workflows/security-scan.yml/badge.svg)
+![Terraform Security Scan](https://github.com/YOUR-GITHUB-USERNAME/AWS-Secure-Infrastructure/actions/workflows/security-scan.yml/badge.svg)
 
 # Secure AWS Cloud Infrastructure
 
@@ -7,7 +7,7 @@
 > **Region:** Asia Pacific (Sydney) `ap-southeast-2` (plus `us-east-1` for global-event detections)
 > **Account:** single standalone AWS account on the AWS Free plan
 > **Built with:** AWS Console → Terraform · GitHub Actions · Checkov
-> **Status:** Phases 0–5 complete ✅ · Phase 6 (attack simulation & incident response) planned
+> **Status:** Phases 0–5 complete ✅ · Phase 6 (attack simulation & incident response) in progress 🔄: 1 of 3 incidents done
 
 ---
 
@@ -114,6 +114,7 @@ flowchart TB
 | **Infrastructure as Code** | Terraform with remote encrypted state, native state locking, `for_each`, multi-Region resources (AWS provider v6), variables and outputs |
 | **DevSecOps / CI** | GitHub Actions pipeline running `fmt`, `validate` and Checkov on every push; proved it blocks insecure pull requests |
 | **Security triage** | Decide which scanner findings to fix and which to accept with a written reason (including spotting false positives) |
+| **Incident response** | Run a simulated incident end to end (detect, investigate, contain, eradicate, recover) and write a NIST-style incident report with a timeline, IOCs and MITRE mapping |
 | **Troubleshooting & recovery** | Recover Terraform state after a failed apply, diagnose IAM and networking issues, and document root causes |
 | **Cost awareness** | Design around Free plan limits; put paid resources (endpoints) behind an on/off switch |
 
@@ -129,7 +130,7 @@ flowchart TB
 | 3 | Secure network (VPC) | ✅ |
 | 4 | Secure workload (private EC2, KMS, S3) | ✅ |
 | 5 | Everything as Terraform + CI security scanning | ✅ |
-| 6 | Attack simulation & incident response | ⬜ Planned |
+| 6 | Attack simulation & incident response | 🔄 In progress (IR-001 ✅) |
 
 <details>
 <summary><b>Phase 0: Secure account foundation</b></summary>
@@ -281,6 +282,27 @@ flowchart TD
 
 </details>
 
+<details>
+<summary><b>Phase 6: Attack simulation & incident response (in progress)</b></summary>
+
+**Goal:** attack my own environment, then respond like a SOC analyst, following the **NIST SP 800-61** lifecycle: detect → analyse → contain → eradicate → recover → lessons learned.
+
+| Incident | Simulated attack | Detected by | Status |
+|---|---|---|---|
+| [IR-001](incident-reports/IR-001-leaked-access-key.md) | **Leaked IAM access key** used for reconnaissance and a backdoor attempt | `tf-secure-iam-changes` | ✅ Closed |
+| IR-002 | Firewall opened to the internet | `tf-secure-network-changes` → Terraform auto-fix | ⬜ Planned |
+| IR-003 | Audit log tampering (CloudTrail stopped) | `tf-secure-cloudtrail-tampering` | ⬜ Planned |
+
+**IR-001 in brief**
+- **Attack:** created a test user with an access key (the "leak"), then used it like an attacker would: `GetCallerIdentity`, then `ListBuckets`, `ListUsers` and `DescribeInstances`, then a **backdoor `CreateUser`** attempt
+- **Detection:** email alerts for `CreateUser` and `CreateAccessKey` within minutes
+- **Investigation:** CloudTrail Event history filtered by the access key ID, in **both Regions**; identified who, from where, what was tried, and mapped each call to MITRE ATT&CK
+- **Containment:** deactivated the key → attached `AWSDenyAll` → **verified** the key failed → exported evidence → deleted the key and user → checked for persistence
+- **Impact:** none. Least privilege meant every attacker action except the identity check was denied
+- **Gap found:** read-only reconnaissance (`List*`, `Describe*`) triggered **no alert** and was only visible by searching CloudTrail. Added as an improvement item.
+
+</details>
+
 ---
 
 ## 5. Critical mistakes I made and how I fixed them
@@ -386,6 +408,8 @@ Least privilege, separation of duties, MFA, defence in depth, network segmentati
 AWS-Secure-Infrastructure/
 ├── README.md
 ├── .gitignore                      # blocks state files, tfvars, credentials, keys
+├── incident-reports/
+│   └── IR-001-leaked-access-key.md   # simulated leaked access key (NIST SP 800-61 format)
 ├── .github/
 │   └── workflows/
 │       └── security-scan.yml       # fmt + validate + Checkov on every push / PR
@@ -452,7 +476,8 @@ Built to fit the AWS Free plan and its credits.
 
 ## 11. What I'd do next / in production
 
-- **Phase 6: attack simulation & incident response:** simulate a leaked access key, a firewall change and log tampering; detect, investigate, contain, and write formal incident reports
+- **Finish Phase 6:** IR-002 (firewall opened to the internet) and IR-003 (CloudTrail tampering)
+- **Act on IR-001's findings:** alert on repeated `AccessDenied` errors, block access key creation for human users, enable GitHub secret scanning and push protection
 - Move to **AWS Organizations + IAM Identity Center**, with a separate log-archive account
 - Turn on **GuardDuty, Security Hub CSPM and AWS Config** with a paid plan
 - **Pin GitHub Actions to commit SHAs** and add Dependabot updates
